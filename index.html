@@ -93,8 +93,14 @@
         <button id="clearSearchBtn" type="button" class="clear-btn" aria-label="Limpiar búsqueda" hidden>&times;</button>
       </div>
 
+      <!-- MEMORIA DEL BUSCADOR (solo visible al tocar buscador vacío) -->
+      <div id="searchHistoryBar" class="search-history-bar" hidden></div>
+
       <!-- FILTROS ACTIVOS VISIBLES SOLO CUANDO HAY SELECCIÓN -->
       <div id="activeFiltersBar" class="active-filters-bar" hidden></div>
+
+      <!-- AVISO DE JERARQUÍA CUANDO EL BUSCADOR SUPERA CHIPS/CARTA -->
+      <div id="hierarchyNotice" class="hierarchy-notice" hidden></div>
 
       <div class="meta-bar">
         <span id="resultCount" class="result-count">0 platos</span>

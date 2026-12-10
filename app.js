@@ -1,5 +1,6 @@
 const STORAGE_DATA_KEY = "ccx_carta_data_v1";
 const STORAGE_STATS_KEY = "ccx_usage_stats_v1";
+const STORAGE_HISTORY_KEY = "ccx_search_history_v1";
 const ENCRYPTED_URL = "./data/carta.enc.json";
 
 const BASE_QUICK_CHIPS = [
@@ -41,8 +42,12 @@ const state = {
   activeDrawerTab: null,
   pickedKey: null,
   stats: loadStats(),
+  searchHistory: loadSearchHistory(),
+  searchFocused: false,
   deferredInstallPrompt: null
 };
+
+let historySaveTimer = null;
 
 const el = {
   lockScreen: document.getElementById("lockScreen"),
@@ -63,7 +68,9 @@ const el = {
   lockBtn: document.getElementById("lockBtn"),
   searchInput: document.getElementById("searchInput"),
   clearSearchBtn: document.getElementById("clearSearchBtn"),
+  searchHistoryBar: document.getElementById("searchHistoryBar"),
   activeFiltersBar: document.getElementById("activeFiltersBar"),
+  hierarchyNotice: document.getElementById("hierarchyNotice"),
   resultCount: document.getElementById("resultCount"),
   resetFiltersBtn: document.getElementById("resetFiltersBtn"),
   resultsContainer: document.getElementById("resultsContainer"),
@@ -125,6 +132,45 @@ function saveStats() {
   try {
     localStorage.setItem(STORAGE_STATS_KEY, JSON.stringify(state.stats));
   } catch (_) {}
+}
+
+function loadSearchHistory() {
+  try {
+    const raw = localStorage.getItem(STORAGE_HISTORY_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (_) {}
+  return [];
+}
+
+function saveSearchHistory() {
+  try {
+    localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(state.searchHistory));
+  } catch (_) {}
+}
+
+function pushSearchHistory(rawQuery) {
+  const trimmed = String(rawQuery || "").trim();
+  if (trimmed.length < 2) return;
+  const norm = normalizeText(trimmed);
+  if (!norm) return;
+  state.searchHistory = [
+    trimmed,
+    ...state.searchHistory.filter((q) => normalizeText(q) !== norm)
+  ].slice(0, 6);
+  saveSearchHistory();
+  renderSearchHistoryBar();
+}
+
+function scheduleSearchHistorySave(rawQuery) {
+  clearTimeout(historySaveTimer);
+  const trimmed = String(rawQuery || "").trim();
+  if (trimmed.length < 2) return;
+  historySaveTimer = setTimeout(() => {
+    pushSearchHistory(trimmed);
+  }, 900);
 }
 
 function recordChipUse(chipId) {
@@ -234,6 +280,52 @@ function updateSideTabBadges() {
   el.badgeChips.textContent = String(count);
 }
 
+function renderSearchHistoryBar() {
+  const show = state.searchFocused && state.query.trim().length === 0 && state.searchHistory.length > 0;
+  if (!show) {
+    el.searchHistoryBar.hidden = true;
+    el.searchHistoryBar.innerHTML = "";
+    return;
+  }
+
+  el.searchHistoryBar.innerHTML = "";
+  const label = document.createElement("span");
+  label.className = "history-label";
+  label.textContent = "Recientes:";
+  el.searchHistoryBar.appendChild(label);
+
+  for (const term of state.searchHistory) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "history-pill";
+    btn.textContent = term;
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      state.query = term;
+      el.searchInput.value = term;
+      el.clearSearchBtn.hidden = false;
+      state.searchFocused = false;
+      el.searchInput.blur();
+      renderSearchHistoryBar();
+      renderResults();
+    });
+    el.searchHistoryBar.appendChild(btn);
+  }
+
+  const clearBtn = document.createElement("button");
+  clearBtn.type = "button";
+  clearBtn.className = "history-clear";
+  clearBtn.textContent = "Borrar";
+  clearBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    state.searchHistory = [];
+    saveSearchHistory();
+    renderSearchHistoryBar();
+  });
+  el.searchHistoryBar.appendChild(clearBtn);
+  el.searchHistoryBar.hidden = false;
+}
+
 function renderActiveFiltersBar() {
   el.activeFiltersBar.innerHTML = "";
   let hasPills = false;
@@ -304,7 +396,8 @@ function renderCartasTab() {
       <span class="drawer-name">${section.letter === "MENU" ? "Menú del día" : section.title}</span>
     `;
     btn.addEventListener("click", () => {
-      state.selectedSection = section.id;
+      // Toggle: si vuelves a presionar la misma carta, regresa a Todas
+      state.selectedSection = state.selectedSection === section.id ? "ALL" : section.id;
       closeDrawer();
       renderActiveFiltersBar();
       renderCartasTab();
@@ -373,6 +466,7 @@ function renderFrequentTab() {
       <div class="dish-prices">${buildPriceHtml(item)}</div>
     `;
     btn.addEventListener("click", () => {
+      pushSearchHistory(item.compactCode.toUpperCase());
       state.query = item.compactCode;
       state.selectedSection = "ALL";
       state.activeChips.clear();
@@ -424,23 +518,107 @@ function closeDrawer() {
   el.sideDrawer.hidden = true;
 }
 
-function matchesItem(item, queryTokens, compactQuery, activeChipTerms) {
-  if (state.selectedSection !== "ALL" && item.sectionId !== state.selectedSection) {
-    return false;
-  }
-
-  for (const terms of activeChipTerms) {
-    const hitChip = terms.some((term) => item.searchable.includes(term));
-    if (!hitChip) return false;
-  }
-
+function matchesQuery(item, queryTokens, compactQuery) {
   if (queryTokens.length === 0) return true;
+  if (compactQuery && item.compactCode === compactQuery) return true;
+  return queryTokens.every((token) => item.searchable.includes(token));
+}
 
-  if (compactQuery && item.compactCode === compactQuery) {
-    return true;
+function countChipHits(item, activeChipTerms) {
+  let hits = 0;
+  for (const terms of activeChipTerms) {
+    if (terms.some((term) => item.searchable.includes(term))) hits += 1;
+  }
+  return hits;
+}
+
+function evaluateResults(queryTokens, compactQuery, activeChipTerms) {
+  const hasChips = activeChipTerms.length > 0;
+  const hasSection = state.selectedSection !== "ALL";
+  const hasQuery = queryTokens.length > 0;
+  const isExactCode = Boolean(compactQuery && state.flatItems.some((i) => i.compactCode === compactQuery));
+
+  // Nivel 1 (Jerarquía estricta): Carta + TODOS los Chips + Buscador (máxima reducción)
+  let filtered = state.flatItems.filter((item) => {
+    if (hasSection && item.sectionId !== state.selectedSection) return false;
+    if (hasChips && countChipHits(item, activeChipTerms) !== activeChipTerms.length) return false;
+    return matchesQuery(item, queryTokens, compactQuery);
+  });
+
+  if (filtered.length > 0) {
+    if (compactQuery) {
+      filtered.sort((a, b) => (a.compactCode === compactQuery ? 0 : 1) - (b.compactCode === compactQuery ? 0 : 1));
+    }
+    return { items: filtered, notice: null };
   }
 
-  return queryTokens.every((token) => item.searchable.includes(token));
+  // Nivel 2A: Si el buscador es un código exacto (ej. A3) y quedó tapado por chips/carta -> código manda
+  if (isExactCode) {
+    filtered = state.flatItems.filter((item) => item.compactCode === compactQuery);
+    return {
+      items: filtered,
+      notice: {
+        text: `Código ${compactQuery.toUpperCase()} mostrado por prioridad sobre los filtros.`,
+        action: "clear_filters",
+        actionLabel: "Quitar filtros"
+      }
+    };
+  }
+
+  // Nivel 2B: Si hay texto en el buscador + carta/chips chocan -> buscador vale más que chips dentro de la carta
+  if (hasQuery && hasChips && hasSection) {
+    filtered = state.flatItems
+      .filter((item) => item.sectionId === state.selectedSection && matchesQuery(item, queryTokens, compactQuery))
+      .sort((a, b) => countChipHits(b, activeChipTerms) - countChipHits(a, activeChipTerms));
+
+    if (filtered.length > 0) {
+      return {
+        items: filtered,
+        notice: {
+          text: `Buscador "${state.query.trim()}" mostrado sobre los chips activos.`,
+          action: "clear_chips",
+          actionLabel: "Quitar chips"
+        }
+      };
+    }
+  }
+
+  // Nivel 2C: Si hay texto en el buscador -> buscar en toda la carta (ordenado por coincidencia con chips activos)
+  if (hasQuery && (hasChips || hasSection)) {
+    filtered = state.flatItems
+      .filter((item) => matchesQuery(item, queryTokens, compactQuery))
+      .sort((a, b) => countChipHits(b, activeChipTerms) - countChipHits(a, activeChipTerms));
+
+    if (filtered.length > 0) {
+      return {
+        items: filtered,
+        notice: {
+          text: `Buscador "${state.query.trim()}" encontrado en toda la carta.`,
+          action: hasChips && !hasSection ? "clear_chips" : "clear_filters",
+          actionLabel: hasChips && !hasSection ? "Quitar chips" : "Quitar filtros"
+        }
+      };
+    }
+  }
+
+  // Nivel 3: Solo chips + carta sin texto, y en esa carta no hay -> mostrar chips en todas las cartas
+  if (!hasQuery && hasChips && hasSection) {
+    filtered = state.flatItems.filter(
+      (item) => countChipHits(item, activeChipTerms) === activeChipTerms.length
+    );
+    if (filtered.length > 0) {
+      return {
+        items: filtered,
+        notice: {
+          text: "No hay coincidencias en esta carta; mostrando en todas.",
+          action: "clear_section",
+          actionLabel: "Ver todas"
+        }
+      };
+    }
+  }
+
+  return { items: [], notice: null };
 }
 
 function buildPriceHtml(item) {
@@ -457,6 +635,41 @@ function buildPriceHtml(item) {
   return `<span class="price-pill price-single">${formatPrice(item.price)}</span>`;
 }
 
+function renderHierarchyNotice(notice) {
+  el.hierarchyNotice.innerHTML = "";
+  if (!notice) {
+    el.hierarchyNotice.hidden = true;
+    return;
+  }
+
+  const span = document.createElement("span");
+  span.textContent = notice.text;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.textContent = notice.actionLabel;
+  btn.addEventListener("click", () => {
+    if (notice.action === "clear_chips") {
+      state.activeChips.clear();
+      renderChipsTab();
+    } else if (notice.action === "clear_section") {
+      state.selectedSection = "ALL";
+      renderCartasTab();
+    } else {
+      state.selectedSection = "ALL";
+      state.activeChips.clear();
+      renderCartasTab();
+      renderChipsTab();
+    }
+    renderActiveFiltersBar();
+    updateSideTabBadges();
+    renderResults();
+  });
+
+  el.hierarchyNotice.appendChild(span);
+  el.hierarchyNotice.appendChild(btn);
+  el.hierarchyNotice.hidden = false;
+}
+
 function renderResults() {
   const normQuery = normalizeText(state.query);
   const queryTokens = normQuery ? normQuery.split(" ").filter(Boolean) : [];
@@ -471,17 +684,8 @@ function renderResults() {
   el.resetFiltersBtn.hidden = !hasFilters;
   el.fabReset.hidden = !hasFilters;
 
-  const filtered = state.flatItems.filter((item) =>
-    matchesItem(item, queryTokens, compactQuery, activeChipTerms)
-  );
-
-  if (compactQuery) {
-    filtered.sort((a, b) => {
-      const aExact = a.compactCode === compactQuery ? 0 : 1;
-      const bExact = b.compactCode === compactQuery ? 0 : 1;
-      return aExact - bExact;
-    });
-  }
+  const { items: filtered, notice } = evaluateResults(queryTokens, compactQuery, activeChipTerms);
+  renderHierarchyNotice(notice);
 
   el.resultCount.textContent = `${filtered.length} ${filtered.length === 1 ? "plato" : "platos"}`;
   el.resultsContainer.innerHTML = "";
@@ -544,6 +748,9 @@ function renderResults() {
       `;
 
       card.addEventListener("click", () => {
+        if (state.query.trim().length >= 2) {
+          pushSearchHistory(state.query);
+        }
         state.pickedKey = state.pickedKey === item.key ? null : item.key;
         recordItemUse(item.key);
         renderResults();
@@ -557,12 +764,16 @@ function renderResults() {
 }
 
 function resetAllFilters() {
+  if (state.query.trim().length >= 2) {
+    pushSearchHistory(state.query);
+  }
   state.query = "";
   state.selectedSection = "ALL";
   state.activeChips.clear();
   state.pickedKey = null;
   el.searchInput.value = "";
   el.clearSearchBtn.hidden = true;
+  renderSearchHistoryBar();
   renderActiveFiltersBar();
   renderCartasTab();
   renderChipsTab();
@@ -681,26 +892,50 @@ function bindEvents() {
     el.desktopNotice.hidden = true;
   });
 
+  el.searchInput.addEventListener("focus", () => {
+    state.searchFocused = true;
+    renderSearchHistoryBar();
+  });
+
+  el.searchInput.addEventListener("blur", () => {
+    setTimeout(() => {
+      state.searchFocused = false;
+      renderSearchHistoryBar();
+    }, 150);
+  });
+
+  el.searchInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      pushSearchHistory(el.searchInput.value);
+      el.searchInput.blur();
+    }
+  });
+
   el.searchInput.addEventListener("input", () => {
     state.query = el.searchInput.value;
     el.clearSearchBtn.hidden = state.query.length === 0;
+    renderSearchHistoryBar();
+    scheduleSearchHistorySave(state.query);
     renderResults();
   });
 
   el.clearSearchBtn.addEventListener("click", () => {
+    if (state.query.trim().length >= 2) {
+      pushSearchHistory(state.query);
+    }
     state.query = "";
     el.searchInput.value = "";
     el.clearSearchBtn.hidden = true;
+    state.searchFocused = true;
     el.searchInput.focus();
+    renderSearchHistoryBar();
     renderResults();
   });
 
-  // 3 pestañas laterales derechas cuando el cajón está cerrado
   for (const btn of el.sideTabs.querySelectorAll(".side-tab")) {
     btn.addEventListener("click", () => openDrawerTab(btn.dataset.tab));
   }
 
-  // Pestañas acopladas en el borde izquierdo cuando el cajón está abierto
   for (const railBtn of document.querySelectorAll(".rail-tab")) {
     railBtn.addEventListener("click", () => {
       const targetTab = railBtn.dataset.tab;
