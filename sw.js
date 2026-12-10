@@ -1,4 +1,4 @@
-const CACHE_NAME = "ccx-carta-v1";
+const CACHE_NAME = "ccx-carta-v2";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",

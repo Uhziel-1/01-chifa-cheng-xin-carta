@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#991B1B">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20,7 +20,7 @@
     <section class="lock-card" aria-labelledby="lockTitle">
       <div class="lock-badge">CARTA OFICIAL · OFFLINE</div>
       <h1 id="lockTitle" class="lock-title">Chifa Cheng Xin</h1>
-      <p class="lock-sub">Ingresa la clave para descargar y guardar la carta en este celular.</p>
+      <p class="lock-sub">Ingresa la clave para guardar la carta en este celular.</p>
 
       <form id="unlockForm" class="lock-form" autocomplete="off">
         <label class="sr-only" for="passwordInput">Contraseña</label>
@@ -51,7 +51,7 @@
     <header class="top-bar">
       <div class="top-brand">
         <span class="brand-name">Chifa Cheng Xin</span>
-        <span id="statusBadge" class="status-badge">Listo offline</span>
+        <span id="statusBadge" class="status-badge">Offline</span>
       </div>
       <div class="top-actions">
         <button id="installBtn" type="button" class="install-btn" hidden>Instalar App</button>
@@ -60,54 +60,79 @@
       </div>
     </header>
 
-    <!-- BANNER AYUDA INSTALACION PWA (solo si el usuario lo pide) -->
+    <aside id="desktopNotice" class="desktop-notice" hidden>
+      <span>Si ves todo pequeño, desactiva <strong>"Sitio de escritorio"</strong> en el menú ⋮ de Chrome.</span>
+      <button id="closeDesktopNotice" type="button" class="ghost-btn">OK</button>
+    </aside>
+
+    <!-- BANNER AYUDA INSTALACION PWA -->
     <aside id="installHelpPanel" class="install-help" hidden>
       <div class="install-help-head">
         <strong>Instalar como App (sin barra de navegador)</strong>
         <button id="closeInstallHelp" type="button" class="ghost-btn">Cerrar</button>
       </div>
       <ol>
-        <li>Si abriste el enlace desde WhatsApp, toca <strong>⋮ &rarr; Abrir en Chrome</strong> primero.</li>
+        <li>Si abriste desde WhatsApp, toca <strong>⋮ &rarr; Abrir en Chrome</strong> primero.</li>
         <li>En Chrome toca <strong>⋮ &rarr; Instalar aplicación</strong> (no "Agregar acceso directo").</li>
-        <li>En iPhone (Safari): toca <strong>Compartir &rarr; Agregar a inicio</strong>.</li>
+        <li>En iPhone (Safari): <strong>Compartir &rarr; Agregar a inicio</strong>.</li>
       </ol>
     </aside>
 
-    <!-- ZONA FIJA DE BÚSQUEDA Y CHIPS -->
-    <section class="controls-sticky" aria-label="Búsqueda y filtros">
-      <div class="search-box">
-        <input
-          id="searchInput"
-          type="search"
-          inputmode="search"
-          placeholder="Buscar plato, ingrediente o código (A1, B5, T2)..."
-          autocomplete="off"
-          autocorrect="off"
-          spellcheck="false"
-        >
-        <button id="clearSearchBtn" type="button" class="clear-btn" aria-label="Limpiar búsqueda" hidden>&times;</button>
+    <!-- BUSCADOR FIJO ARRIBA + BOTÓN CARTAS -->
+    <div class="search-sticky">
+      <div class="search-row">
+        <div class="search-box">
+          <input
+            id="searchInput"
+            type="search"
+            inputmode="search"
+            placeholder="Buscar plato o código (A1, B5)..."
+            autocomplete="off"
+            autocorrect="off"
+            spellcheck="false"
+          >
+          <button id="clearSearchBtn" type="button" class="clear-btn" aria-label="Limpiar búsqueda" hidden>&times;</button>
+        </div>
+        <button id="openDrawerBtn" type="button" class="cartas-trigger" aria-expanded="false" aria-controls="cartasDrawer">
+          <span id="activeSectionLabel">Cartas A–T</span>
+        </button>
       </div>
-
-      <!-- Fila 1: Chips rápidos de ingredientes/estilos (combinables) -->
-      <div id="quickChipsRow" class="chips-row" role="group" aria-label="Ingredientes frecuentes"></div>
-
-      <!-- Fila 2: Secciones físicas de la carta (MENU, A..T) -->
-      <div id="sectionChipsRow" class="chips-row sections-row" role="group" aria-label="Secciones de la carta"></div>
-
-      <!-- Fila 3 (condicional): Más consultados en este celular -->
-      <div id="frequentRow" class="frequent-row" hidden></div>
 
       <div class="meta-bar">
         <span id="resultCount" class="result-count">0 platos</span>
-        <button id="resetFiltersBtn" type="button" class="reset-link" hidden>Limpiar filtros</button>
+        <div class="meta-actions">
+          <button id="toggleChipsBtn" type="button" class="meta-btn">Ocultar chips</button>
+          <button id="resetFiltersBtn" type="button" class="reset-link" hidden>Limpiar todo</button>
+        </div>
       </div>
+    </div>
+
+    <!-- CHIPS MULTI-FILA VISIBLES A LA MANO -->
+    <section id="chipsPanel" class="chips-panel" aria-label="Filtros rápidos">
+      <div id="quickChipsRow" class="chips-grid" role="group" aria-label="Ingredientes frecuentes"></div>
+      <div id="frequentRow" class="frequent-wrap" hidden></div>
     </section>
 
     <!-- LISTADO DE RESULTADOS -->
     <main id="resultsContainer" class="results-container" aria-live="polite"></main>
 
-    <!-- BOTÓN FLOTANTE PARA LIMPIAR RÁPIDO CON EL PULGAR -->
-    <button id="fabReset" type="button" class="fab-reset" hidden>Ver todo</button>
+    <!-- BOTÓN LATERAL DERECHO PARA ABRIR CARTAS A–T CON EL PULGAR -->
+    <button id="sideCartasTab" type="button" class="side-tab" aria-label="Abrir índice de cartas">
+      CARTAS
+    </button>
+
+    <!-- BOTÓN FLOTANTE PARA LIMPIAR RÁPIDO -->
+    <button id="fabReset" type="button" class="fab-reset" hidden>Limpiar filtros</button>
+
+    <!-- PANEL LATERAL DERECHO DE SECCIONES (MENU + A..T) -->
+    <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
+    <aside id="cartasDrawer" class="cartas-drawer" aria-label="Secciones de la carta" hidden>
+      <div class="drawer-head">
+        <h2>Ir a Carta</h2>
+        <button id="closeDrawerBtn" type="button" class="ghost-btn">Cerrar</button>
+      </div>
+      <div id="drawerGrid" class="drawer-grid"></div>
+    </aside>
   </div>
 
   <script src="./app.js" type="module"></script>
