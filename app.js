@@ -344,6 +344,7 @@ function renderActiveFiltersBar() {
         renderActiveFiltersBar();
         renderCartasTab();
         updateSideTabBadges();
+        updateDrawerBottomTabs();
         renderResults();
       });
       el.activeFiltersBar.appendChild(btn);
@@ -363,6 +364,7 @@ function renderActiveFiltersBar() {
       renderActiveFiltersBar();
       renderChipsTab();
       updateSideTabBadges();
+      updateDrawerBottomTabs();
       renderResults();
     });
     el.activeFiltersBar.appendChild(btn);
@@ -674,6 +676,7 @@ function renderHierarchyNotice(notice) {
     }
     renderActiveFiltersBar();
     updateSideTabBadges();
+    updateDrawerBottomTabs();
     renderResults();
   });
 
@@ -700,6 +703,9 @@ function renderResults() {
   renderHierarchyNotice(notice);
 
   el.resultCount.textContent = `${filtered.length} ${filtered.length === 1 ? "plato" : "platos"}`;
+  if (el.drawerDoneBtn) {
+    el.drawerDoneBtn.textContent = hasFilters ? `Ver (${filtered.length})` : "Listo";
+  }
   el.resultsContainer.innerHTML = "";
 
   if (filtered.length === 0) {
