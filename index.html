@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#991B1B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Cheng Xin">
+  <meta name="description" content="Buscador rápido de la carta de Chifa Cheng Xin">
+  <title>Chifa Cheng Xin · Carta</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- PANTALLA DE BLOQUEO -->
+  <main id="lockScreen" class="lock-screen" hidden>
+    <section class="lock-card" aria-labelledby="lockTitle">
+      <div class="lock-badge">CARTA OFICIAL · OFFLINE</div>
+      <h1 id="lockTitle" class="lock-title">Chifa Cheng Xin</h1>
+      <p class="lock-sub">Ingresa la clave para descargar y guardar la carta en este celular.</p>
+
+      <form id="unlockForm" class="lock-form" autocomplete="off">
+        <label class="sr-only" for="passwordInput">Contraseña</label>
+        <div class="password-wrap">
+          <input
+            id="passwordInput"
+            type="password"
+            placeholder="Contraseña"
+            required
+            enterkeyhint="go"
+          >
+          <button type="button" id="togglePassBtn" class="icon-btn" aria-label="Mostrar contraseña">Ver</button>
+        </div>
+
+        <label class="remember-row">
+          <input id="rememberCheck" type="checkbox" checked>
+          <span>Mantener desbloqueado en este celular</span>
+        </label>
+
+        <button id="unlockBtn" type="submit" class="primary-btn">Entrar</button>
+        <p id="lockError" class="lock-error" role="alert" hidden></p>
+      </form>
+    </section>
+  </main>
+
+  <!-- APLICACIÓN PRINCIPAL -->
+  <div id="appShell" class="app-shell" hidden>
+    <header class="top-bar">
+      <div class="top-brand">
+        <span class="brand-name">Chifa Cheng Xin</span>
+        <span id="statusBadge" class="status-badge">Listo offline</span>
+      </div>
+      <div class="top-actions">
+        <button id="installBtn" type="button" class="install-btn" hidden>Instalar App</button>
+        <button id="installHelpBtn" type="button" class="ghost-btn" hidden>Instalar?</button>
+        <button id="lockBtn" type="button" class="ghost-btn" title="Bloquear carta">Bloquear</button>
+      </div>
+    </header>
+
+    <!-- BANNER AYUDA INSTALACION PWA (solo si el usuario lo pide) -->
+    <aside id="installHelpPanel" class="install-help" hidden>
+      <div class="install-help-head">
+        <strong>Instalar como App (sin barra de navegador)</strong>
+        <button id="closeInstallHelp" type="button" class="ghost-btn">Cerrar</button>
+      </div>
+      <ol>
+        <li>Si abriste el enlace desde WhatsApp, toca <strong>⋮ &rarr; Abrir en Chrome</strong> primero.</li>
+        <li>En Chrome toca <strong>⋮ &rarr; Instalar aplicación</strong> (no "Agregar acceso directo").</li>
+        <li>En iPhone (Safari): toca <strong>Compartir &rarr; Agregar a inicio</strong>.</li>
+      </ol>
+    </aside>
+
+    <!-- ZONA FIJA DE BÚSQUEDA Y CHIPS -->
+    <section class="controls-sticky" aria-label="Búsqueda y filtros">
+      <div class="search-box">
+        <input
+          id="searchInput"
+          type="search"
+          inputmode="search"
+          placeholder="Buscar plato, ingrediente o código (A1, B5, T2)..."
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+        >
+        <button id="clearSearchBtn" type="button" class="clear-btn" aria-label="Limpiar búsqueda" hidden>&times;</button>
+      </div>
+
+      <!-- Fila 1: Chips rápidos de ingredientes/estilos (combinables) -->
+      <div id="quickChipsRow" class="chips-row" role="group" aria-label="Ingredientes frecuentes"></div>
+
+      <!-- Fila 2: Secciones físicas de la carta (MENU, A..T) -->
+      <div id="sectionChipsRow" class="chips-row sections-row" role="group" aria-label="Secciones de la carta"></div>
+
+      <!-- Fila 3 (condicional): Más consultados en este celular -->
+      <div id="frequentRow" class="frequent-row" hidden></div>
+
+      <div class="meta-bar">
+        <span id="resultCount" class="result-count">0 platos</span>
+        <button id="resetFiltersBtn" type="button" class="reset-link" hidden>Limpiar filtros</button>
+      </div>
+    </section>
+
+    <!-- LISTADO DE RESULTADOS -->
+    <main id="resultsContainer" class="results-container" aria-live="polite"></main>
+
+    <!-- BOTÓN FLOTANTE PARA LIMPIAR RÁPIDO CON EL PULGAR -->
+    <button id="fabReset" type="button" class="fab-reset" hidden>Ver todo</button>
+  </div>
+
+  <script src="./app.js" type="module"></script>
+</body>
+</html>
