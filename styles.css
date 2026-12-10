@@ -713,6 +713,7 @@ body {
   background: rgba(27, 25, 23, 0.32);
 }
 
+#sideDrawer,
 .bottom-sheet {
   position: fixed;
   left: 0;
@@ -731,6 +732,7 @@ body {
 }
 
 @media (min-width: 768px) and (pointer: fine) {
+  #sideDrawer,
   .bottom-sheet {
     max-width: 680px;
     margin: 0 auto;

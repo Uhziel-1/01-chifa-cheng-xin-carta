@@ -1,9 +1,9 @@
-const CACHE_NAME = "ccx-carta-v6";
+const CACHE_NAME = "ccx-carta-v7";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css",
-  "./app.js",
+  "./styles.css?v=7",
+  "./app.js?v=7",
   "./manifest.json",
   "./data/carta.enc.json",
   "./icons/icon-192.png",
@@ -13,7 +13,16 @@ const PRECACHE_ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        PRECACHE_ASSETS.map((url) =>
+          fetch(url, { cache: "reload" }).then((res) => {
+            if (!res.ok) throw new Error(`Fallo precache ${url}`);
+            return cache.put(url, res);
+          })
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -36,8 +45,13 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for encrypted data so price updates sync when online, cache fallback offline
-  if (url.pathname.endsWith("/data/carta.enc.json")) {
+  // Network-first para HTML y datos cifrados (garantiza coherencia online y fallback instantáneo offline)
+  if (
+    event.request.mode === "navigate" ||
+    url.pathname.endsWith("/index.html") ||
+    url.pathname.endsWith("/") ||
+    url.pathname.endsWith("/data/carta.enc.json")
+  ) {
     event.respondWith(
       fetch(event.request)
         .then((res) => {
@@ -47,12 +61,12 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(event.request))
+        .catch(() => caches.match(event.request).then((m) => m || caches.match("./index.html")))
     );
     return;
   }
 
-  // Cache-first for instant app shell load
+  // Cache-first para assets versionados (?v=7) e iconos
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
@@ -64,12 +78,7 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() => {
-          if (event.request.mode === "navigate") {
-            return caches.match("./index.html");
-          }
-          return new Response("Sin conexión", { status: 503 });
-        });
+        .catch(() => new Response("Sin conexión", { status: 503 }));
     })
   );
 });
