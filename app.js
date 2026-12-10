@@ -956,7 +956,7 @@ function bindEvents() {
     renderResults();
   });
 
-  for (const btn of el.sideTabs.querySelectorAll(".side-tab")) {
+  for (const btn of el.sideTabs.querySelectorAll(".dock-btn")) {
     btn.addEventListener("click", () => openDrawerTab(btn.dataset.tab));
   }
 

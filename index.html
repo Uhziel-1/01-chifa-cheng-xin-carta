@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=7">
+  <link rel="stylesheet" href="./styles.css?v=8">
 </head>
 <body>
   <!-- PANTALLA DE BLOQUEO -->
@@ -111,23 +111,21 @@
     <!-- LISTADO DE RESULTADOS -->
     <main id="resultsContainer" class="results-container" aria-live="polite"></main>
 
-    <!-- 3 PESTAÑAS LATERALES DERECHAS (CARTAS, CHIPS, FRECUENTES) -->
-    <nav id="sideTabs" class="side-tabs" aria-label="Accesos rápidos">
-      <button type="button" class="side-tab" data-tab="cartas">
+    <!-- BARRA FLOTANTE INFERIOR (CON MARGEN SEGURO SOBRE BOTONES DEL CELULAR) -->
+    <nav id="sideTabs" class="bottom-dock" aria-label="Accesos rápidos">
+      <button type="button" class="dock-btn" data-tab="cartas">
         <span>CARTAS</span>
         <span id="badgeCartas" class="tab-dot" hidden></span>
       </button>
-      <button type="button" class="side-tab" data-tab="chips">
+      <button type="button" class="dock-btn" data-tab="chips">
         <span>CHIPS</span>
         <span id="badgeChips" class="tab-count" hidden>0</span>
       </button>
-      <button type="button" class="side-tab" data-tab="frecuentes">
+      <button type="button" class="dock-btn" data-tab="frecuentes">
         <span>FRECUENTES</span>
       </button>
+      <button id="fabReset" type="button" class="dock-clear" aria-label="Limpiar filtros" hidden>&times;</button>
     </nav>
-
-    <!-- BOTÓN FLOTANTE PARA LIMPIAR RÁPIDO -->
-    <button id="fabReset" type="button" class="fab-reset" hidden>Limpiar</button>
 
     <!-- HOJA INFERIOR UNIFICADA (~56% PANTALLA PARA VER RESULTADOS ARRIBA) -->
     <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
@@ -155,6 +153,6 @@
     </aside>
   </div>
 
-  <script src="./app.js?v=7" type="module"></script>
+  <script src="./app.js?v=8" type="module"></script>
 </body>
 </html>
