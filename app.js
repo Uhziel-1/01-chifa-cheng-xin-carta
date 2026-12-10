@@ -26,13 +26,19 @@ const BASE_QUICK_CHIPS = [
   { id: "fansi", label: "Fansi", terms: ["fansi"] }
 ];
 
+const DRAWER_TITLES = {
+  cartas: "Ir a Carta (A–T)",
+  chips: "Filtrar por Chips",
+  frecuentes: "Más Consultados"
+};
+
 const state = {
   catalog: null,
   flatItems: [],
   query: "",
   selectedSection: "ALL",
   activeChips: new Set(),
-  chipsVisible: true,
+  activeDrawerTab: null,
   pickedKey: null,
   stats: loadStats(),
   deferredInstallPrompt: null
@@ -57,29 +63,30 @@ const el = {
   lockBtn: document.getElementById("lockBtn"),
   searchInput: document.getElementById("searchInput"),
   clearSearchBtn: document.getElementById("clearSearchBtn"),
-  openDrawerBtn: document.getElementById("openDrawerBtn"),
-  activeSectionLabel: document.getElementById("activeSectionLabel"),
-  sideCartasTab: document.getElementById("sideCartasTab"),
-  drawerBackdrop: document.getElementById("drawerBackdrop"),
-  cartasDrawer: document.getElementById("cartasDrawer"),
-  closeDrawerBtn: document.getElementById("closeDrawerBtn"),
-  drawerGrid: document.getElementById("drawerGrid"),
-  chipsPanel: document.getElementById("chipsPanel"),
-  toggleChipsBtn: document.getElementById("toggleChipsBtn"),
-  quickChipsRow: document.getElementById("quickChipsRow"),
-  frequentRow: document.getElementById("frequentRow"),
+  activeFiltersBar: document.getElementById("activeFiltersBar"),
   resultCount: document.getElementById("resultCount"),
   resetFiltersBtn: document.getElementById("resetFiltersBtn"),
   resultsContainer: document.getElementById("resultsContainer"),
-  fabReset: document.getElementById("fabReset")
+  sideTabs: document.getElementById("sideTabs"),
+  badgeCartas: document.getElementById("badgeCartas"),
+  badgeChips: document.getElementById("badgeChips"),
+  fabReset: document.getElementById("fabReset"),
+  drawerBackdrop: document.getElementById("drawerBackdrop"),
+  sideDrawer: document.getElementById("sideDrawer"),
+  drawerTitle: document.getElementById("drawerTitle"),
+  drawerClearBtn: document.getElementById("drawerClearBtn"),
+  closeDrawerBtn: document.getElementById("closeDrawerBtn"),
+  tabPanelCartas: document.getElementById("tabPanelCartas"),
+  tabPanelChips: document.getElementById("tabPanelChips"),
+  tabPanelFrecuentes: document.getElementById("tabPanelFrecuentes")
 };
 
 function checkCoarseViewport() {
   const isTouch = window.matchMedia("(pointer: coarse)").matches;
   const wide = isTouch && window.innerWidth >= 750;
   document.documentElement.classList.toggle("wide-coarse", wide);
-  if (wide && el.desktopNotice) {
-    el.desktopNotice.hidden = false;
+  if (el.desktopNotice) {
+    el.desktopNotice.hidden = !wide;
   }
 }
 
@@ -128,7 +135,7 @@ function recordChipUse(chipId) {
 function recordItemUse(itemKey) {
   state.stats.items[itemKey] = (state.stats.items[itemKey] || 0) + 1;
   saveStats();
-  renderFrequentBar();
+  renderFrequentTab();
 }
 
 function base64ToBytes(b64) {
@@ -220,9 +227,98 @@ function getOrderedQuickChips() {
   });
 }
 
-function renderQuickChips() {
+function updateSideTabBadges() {
+  el.badgeCartas.hidden = state.selectedSection === "ALL";
+  const count = state.activeChips.size;
+  el.badgeChips.hidden = count === 0;
+  el.badgeChips.textContent = String(count);
+}
+
+function renderActiveFiltersBar() {
+  el.activeFiltersBar.innerHTML = "";
+  let hasPills = false;
+
+  if (state.selectedSection !== "ALL") {
+    const sec = state.catalog.sections.find((s) => s.id === state.selectedSection);
+    if (sec) {
+      hasPills = true;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "active-pill is-section";
+      btn.innerHTML = `<span>${sec.letter === "MENU" ? "MENU" : `${sec.letter} · ${sec.title}`}</span><span class="active-pill-x">&times;</span>`;
+      btn.addEventListener("click", () => {
+        state.selectedSection = "ALL";
+        renderActiveFiltersBar();
+        renderCartasTab();
+        updateSideTabBadges();
+        renderResults();
+      });
+      el.activeFiltersBar.appendChild(btn);
+    }
+  }
+
+  for (const chipId of state.activeChips) {
+    const chip = BASE_QUICK_CHIPS.find((c) => c.id === chipId);
+    if (!chip) continue;
+    hasPills = true;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "active-pill";
+    btn.innerHTML = `<span>${chip.label}</span><span class="active-pill-x">&times;</span>`;
+    btn.addEventListener("click", () => {
+      state.activeChips.delete(chip.id);
+      renderActiveFiltersBar();
+      renderChipsTab();
+      updateSideTabBadges();
+      renderResults();
+    });
+    el.activeFiltersBar.appendChild(btn);
+  }
+
+  el.activeFiltersBar.hidden = !hasPills;
+}
+
+function renderCartasTab() {
+  el.tabPanelCartas.innerHTML = "";
+
+  const allBtn = document.createElement("button");
+  allBtn.type = "button";
+  allBtn.className = "drawer-item is-all" + (state.selectedSection === "ALL" ? " is-active" : "");
+  allBtn.textContent = `Todas las cartas (${state.flatItems.length})`;
+  allBtn.addEventListener("click", () => {
+    state.selectedSection = "ALL";
+    closeDrawer();
+    renderActiveFiltersBar();
+    renderCartasTab();
+    updateSideTabBadges();
+    renderResults();
+  });
+  el.tabPanelCartas.appendChild(allBtn);
+
+  for (const section of state.catalog.sections) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "drawer-item" + (state.selectedSection === section.id ? " is-active" : "");
+    btn.innerHTML = `
+      <span class="drawer-letter">${section.letter}</span>
+      <span class="drawer-name">${section.letter === "MENU" ? "Menú del día" : section.title}</span>
+    `;
+    btn.addEventListener("click", () => {
+      state.selectedSection = section.id;
+      closeDrawer();
+      renderActiveFiltersBar();
+      renderCartasTab();
+      updateSideTabBadges();
+      renderResults();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    });
+    el.tabPanelCartas.appendChild(btn);
+  }
+}
+
+function renderChipsTab() {
   const chips = getOrderedQuickChips();
-  el.quickChipsRow.innerHTML = "";
+  el.tabPanelChips.innerHTML = "";
   for (const chip of chips) {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -236,98 +332,46 @@ function renderQuickChips() {
         state.activeChips.add(chip.id);
         recordChipUse(chip.id);
       }
-      renderQuickChips();
+      renderChipsTab();
+      renderActiveFiltersBar();
+      updateSideTabBadges();
+      updateDrawerClearButton();
       renderResults();
     });
-    el.quickChipsRow.appendChild(btn);
+    el.tabPanelChips.appendChild(btn);
   }
 }
 
-function updateSectionTriggerLabel() {
-  if (state.selectedSection === "ALL") {
-    el.activeSectionLabel.textContent = "Cartas A–T";
-    el.openDrawerBtn.classList.remove("has-section");
-    return;
-  }
-  const sec = state.catalog.sections.find((s) => s.id === state.selectedSection);
-  el.activeSectionLabel.textContent = sec ? `Carta ${sec.letter}` : "Cartas A–T";
-  el.openDrawerBtn.classList.add("has-section");
-}
-
-function renderDrawerGrid() {
-  el.drawerGrid.innerHTML = "";
-
-  const allBtn = document.createElement("button");
-  allBtn.type = "button";
-  allBtn.className = "drawer-item is-all" + (state.selectedSection === "ALL" ? " is-active" : "");
-  allBtn.textContent = "Ver todas las cartas (311 platos)";
-  allBtn.addEventListener("click", () => {
-    state.selectedSection = "ALL";
-    closeDrawer();
-    updateSectionTriggerLabel();
-    renderDrawerGrid();
-    renderResults();
-  });
-  el.drawerGrid.appendChild(allBtn);
-
-  for (const section of state.catalog.sections) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "drawer-item" + (state.selectedSection === section.id ? " is-active" : "");
-    btn.innerHTML = `
-      <span class="drawer-letter">${section.letter}</span>
-      <span class="drawer-name">${section.letter === "MENU" ? "Menú del día" : section.title}</span>
-    `;
-    btn.addEventListener("click", () => {
-      state.selectedSection = section.id;
-      closeDrawer();
-      updateSectionTriggerLabel();
-      renderDrawerGrid();
-      renderResults();
-      window.scrollTo({ top: 0, behavior: "instant" });
-    });
-    el.drawerGrid.appendChild(btn);
-  }
-}
-
-function openDrawer() {
-  el.drawerBackdrop.hidden = false;
-  el.cartasDrawer.hidden = false;
-  el.openDrawerBtn.setAttribute("aria-expanded", "true");
-}
-
-function closeDrawer() {
-  el.drawerBackdrop.hidden = true;
-  el.cartasDrawer.hidden = true;
-  el.openDrawerBtn.setAttribute("aria-expanded", "false");
-}
-
-function renderFrequentBar() {
+function renderFrequentTab() {
   const entries = Object.entries(state.stats.items)
     .filter(([, count]) => count > 0)
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 5);
+    .slice(0, 15);
+
+  el.tabPanelFrecuentes.innerHTML = "";
 
   if (entries.length === 0) {
-    el.frequentRow.hidden = true;
-    el.frequentRow.innerHTML = "";
+    const empty = document.createElement("div");
+    empty.className = "drawer-empty";
+    empty.textContent = "Toca cualquier plato de la lista cuando lo consultes y aquí aparecerán tus más pedidos con su precio directo.";
+    el.tabPanelFrecuentes.appendChild(empty);
     return;
   }
 
   const byKey = new Map(state.flatItems.map((i) => [i.key, i]));
-  el.frequentRow.innerHTML = "";
-  const label = document.createElement("span");
-  label.className = "frequent-label";
-  label.textContent = "Frecuentes:";
-  el.frequentRow.appendChild(label);
-
   for (const [key] of entries) {
     const item = byKey.get(key);
     if (!item) continue;
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "chip chip-freq";
-    btn.textContent = `${item.compactCode.toUpperCase()} · ${item.name}`;
+    btn.className = "freq-card";
+    btn.innerHTML = `
+      <div class="freq-left">
+        <div class="freq-code">${item.displayCode} · ${item.sectionTitle}</div>
+        <div class="freq-name">${item.name}</div>
+      </div>
+      <div class="dish-prices">${buildPriceHtml(item)}</div>
+    `;
     btn.addEventListener("click", () => {
       state.query = item.compactCode;
       state.selectedSection = "ALL";
@@ -335,14 +379,49 @@ function renderFrequentBar() {
       el.searchInput.value = item.compactCode;
       el.clearSearchBtn.hidden = false;
       state.pickedKey = item.key;
-      updateSectionTriggerLabel();
-      renderDrawerGrid();
-      renderQuickChips();
+      closeDrawer();
+      renderActiveFiltersBar();
+      renderCartasTab();
+      renderChipsTab();
+      updateSideTabBadges();
       renderResults();
     });
-    el.frequentRow.appendChild(btn);
+    el.tabPanelFrecuentes.appendChild(btn);
   }
-  el.frequentRow.hidden = false;
+}
+
+function updateDrawerClearButton() {
+  if (state.activeDrawerTab === "chips") {
+    el.drawerClearBtn.hidden = state.activeChips.size === 0;
+    el.drawerClearBtn.textContent = "Quitar chips";
+  } else if (state.activeDrawerTab === "cartas") {
+    el.drawerClearBtn.hidden = state.selectedSection === "ALL";
+    el.drawerClearBtn.textContent = "Ver todas";
+  } else {
+    el.drawerClearBtn.hidden = true;
+  }
+}
+
+function openDrawerTab(tab) {
+  state.activeDrawerTab = tab;
+  el.drawerTitle.textContent = DRAWER_TITLES[tab];
+  el.tabPanelCartas.hidden = tab !== "cartas";
+  el.tabPanelChips.hidden = tab !== "chips";
+  el.tabPanelFrecuentes.hidden = tab !== "frecuentes";
+
+  for (const railBtn of document.querySelectorAll(".rail-tab")) {
+    railBtn.classList.toggle("is-active", railBtn.dataset.tab === tab);
+  }
+
+  updateDrawerClearButton();
+  el.drawerBackdrop.hidden = false;
+  el.sideDrawer.hidden = false;
+}
+
+function closeDrawer() {
+  state.activeDrawerTab = null;
+  el.drawerBackdrop.hidden = true;
+  el.sideDrawer.hidden = true;
 }
 
 function matchesItem(item, queryTokens, compactQuery, activeChipTerms) {
@@ -484,9 +563,11 @@ function resetAllFilters() {
   state.pickedKey = null;
   el.searchInput.value = "";
   el.clearSearchBtn.hidden = true;
-  updateSectionTriggerLabel();
-  renderDrawerGrid();
-  renderQuickChips();
+  renderActiveFiltersBar();
+  renderCartasTab();
+  renderChipsTab();
+  updateSideTabBadges();
+  updateDrawerClearButton();
   renderResults();
 }
 
@@ -496,10 +577,11 @@ function openApp(catalog) {
   el.lockScreen.hidden = true;
   el.appShell.hidden = false;
   el.statusBadge.textContent = `${state.flatItems.length} · Offline`;
-  updateSectionTriggerLabel();
-  renderQuickChips();
-  renderDrawerGrid();
-  renderFrequentBar();
+  renderActiveFiltersBar();
+  renderCartasTab();
+  renderChipsTab();
+  renderFrequentTab();
+  updateSideTabBadges();
   renderResults();
   window.scrollTo(0, 0);
 }
@@ -613,14 +695,37 @@ function bindEvents() {
     renderResults();
   });
 
-  el.toggleChipsBtn.addEventListener("click", () => {
-    state.chipsVisible = !state.chipsVisible;
-    el.chipsPanel.hidden = !state.chipsVisible;
-    el.toggleChipsBtn.textContent = state.chipsVisible ? "Ocultar chips" : "Ver chips";
+  // 3 pestañas laterales derechas cuando el cajón está cerrado
+  for (const btn of el.sideTabs.querySelectorAll(".side-tab")) {
+    btn.addEventListener("click", () => openDrawerTab(btn.dataset.tab));
+  }
+
+  // Pestañas acopladas en el borde izquierdo cuando el cajón está abierto
+  for (const railBtn of document.querySelectorAll(".rail-tab")) {
+    railBtn.addEventListener("click", () => {
+      const targetTab = railBtn.dataset.tab;
+      if (state.activeDrawerTab === targetTab) {
+        closeDrawer();
+      } else {
+        openDrawerTab(targetTab);
+      }
+    });
+  }
+
+  el.drawerClearBtn.addEventListener("click", () => {
+    if (state.activeDrawerTab === "chips") {
+      state.activeChips.clear();
+      renderChipsTab();
+    } else if (state.activeDrawerTab === "cartas") {
+      state.selectedSection = "ALL";
+      renderCartasTab();
+    }
+    renderActiveFiltersBar();
+    updateSideTabBadges();
+    updateDrawerClearButton();
+    renderResults();
   });
 
-  el.openDrawerBtn.addEventListener("click", openDrawer);
-  el.sideCartasTab.addEventListener("click", openDrawer);
   el.closeDrawerBtn.addEventListener("click", closeDrawer);
   el.drawerBackdrop.addEventListener("click", closeDrawer);
 

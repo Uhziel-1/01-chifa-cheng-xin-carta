@@ -61,7 +61,7 @@
     </header>
 
     <aside id="desktopNotice" class="desktop-notice" hidden>
-      <span>Si ves todo pequeño, desactiva <strong>"Sitio de escritorio"</strong> en el menú ⋮ de Chrome.</span>
+      <span>Desactiva <strong>"Sitio de escritorio"</strong> en Chrome ⋮ para tamaño móvil nativo.</span>
       <button id="closeDesktopNotice" type="button" class="ghost-btn">OK</button>
     </aside>
 
@@ -78,60 +78,74 @@
       </ol>
     </aside>
 
-    <!-- BUSCADOR FIJO ARRIBA + BOTÓN CARTAS -->
+    <!-- BUSCADOR FIJO ARRIBA (ANCHO COMPLETO) -->
     <div class="search-sticky">
-      <div class="search-row">
-        <div class="search-box">
-          <input
-            id="searchInput"
-            type="search"
-            inputmode="search"
-            placeholder="Buscar plato o código (A1, B5)..."
-            autocomplete="off"
-            autocorrect="off"
-            spellcheck="false"
-          >
-          <button id="clearSearchBtn" type="button" class="clear-btn" aria-label="Limpiar búsqueda" hidden>&times;</button>
-        </div>
-        <button id="openDrawerBtn" type="button" class="cartas-trigger" aria-expanded="false" aria-controls="cartasDrawer">
-          <span id="activeSectionLabel">Cartas A–T</span>
-        </button>
+      <div class="search-box">
+        <input
+          id="searchInput"
+          type="search"
+          inputmode="search"
+          placeholder="Buscar plato, ingrediente o código (A1, B5)..."
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+        >
+        <button id="clearSearchBtn" type="button" class="clear-btn" aria-label="Limpiar búsqueda" hidden>&times;</button>
       </div>
+
+      <!-- FILTROS ACTIVOS VISIBLES SOLO CUANDO HAY SELECCIÓN -->
+      <div id="activeFiltersBar" class="active-filters-bar" hidden></div>
 
       <div class="meta-bar">
         <span id="resultCount" class="result-count">0 platos</span>
-        <div class="meta-actions">
-          <button id="toggleChipsBtn" type="button" class="meta-btn">Ocultar chips</button>
-          <button id="resetFiltersBtn" type="button" class="reset-link" hidden>Limpiar todo</button>
-        </div>
+        <button id="resetFiltersBtn" type="button" class="reset-link" hidden>Limpiar todo</button>
       </div>
     </div>
-
-    <!-- CHIPS MULTI-FILA VISIBLES A LA MANO -->
-    <section id="chipsPanel" class="chips-panel" aria-label="Filtros rápidos">
-      <div id="quickChipsRow" class="chips-grid" role="group" aria-label="Ingredientes frecuentes"></div>
-      <div id="frequentRow" class="frequent-wrap" hidden></div>
-    </section>
 
     <!-- LISTADO DE RESULTADOS -->
     <main id="resultsContainer" class="results-container" aria-live="polite"></main>
 
-    <!-- BOTÓN LATERAL DERECHO PARA ABRIR CARTAS A–T CON EL PULGAR -->
-    <button id="sideCartasTab" type="button" class="side-tab" aria-label="Abrir índice de cartas">
-      CARTAS
-    </button>
+    <!-- 3 PESTAÑAS LATERALES DERECHAS (CARTAS, CHIPS, FRECUENTES) -->
+    <nav id="sideTabs" class="side-tabs" aria-label="Accesos rápidos">
+      <button type="button" class="side-tab" data-tab="cartas">
+        <span>CARTAS</span>
+        <span id="badgeCartas" class="tab-dot" hidden></span>
+      </button>
+      <button type="button" class="side-tab" data-tab="chips">
+        <span>CHIPS</span>
+        <span id="badgeChips" class="tab-count" hidden>0</span>
+      </button>
+      <button type="button" class="side-tab" data-tab="frecuentes">
+        <span>FRECUENTES</span>
+      </button>
+    </nav>
 
     <!-- BOTÓN FLOTANTE PARA LIMPIAR RÁPIDO -->
-    <button id="fabReset" type="button" class="fab-reset" hidden>Limpiar filtros</button>
+    <button id="fabReset" type="button" class="fab-reset" hidden>Limpiar</button>
 
-    <!-- PANEL LATERAL DERECHO DE SECCIONES (MENU + A..T) -->
+    <!-- PANEL LATERAL DERECHO UNIFICADO + PESTAÑAS EN EL BORDE IZQUIERDO -->
     <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
-    <aside id="cartasDrawer" class="cartas-drawer" aria-label="Secciones de la carta" hidden>
-      <div class="drawer-head">
-        <h2>Ir a Carta</h2>
-        <button id="closeDrawerBtn" type="button" class="ghost-btn">Cerrar</button>
+    <aside id="sideDrawer" class="side-drawer" aria-label="Panel rápido" hidden>
+      <!-- Pestañas acopladas en el espacio izquierdo del cajón -->
+      <div class="drawer-rail" role="tablist" aria-label="Cambiar panel">
+        <button type="button" class="rail-tab" data-tab="cartas" role="tab">CARTAS</button>
+        <button type="button" class="rail-tab" data-tab="chips" role="tab">CHIPS</button>
+        <button type="button" class="rail-tab" data-tab="frecuentes" role="tab">FREC.</button>
       </div>
-      <div id="drawerGrid" class="drawer-grid"></div>
+
+      <div class="drawer-head">
+        <h2 id="drawerTitle">Ir a Carta</h2>
+        <div class="drawer-head-actions">
+          <button id="drawerClearBtn" type="button" class="ghost-btn" hidden>Limpiar</button>
+          <button id="closeDrawerBtn" type="button" class="ghost-btn">Cerrar</button>
+        </div>
+      </div>
+
+      <div class="drawer-body">
+        <div id="tabPanelCartas" class="drawer-grid"></div>
+        <div id="tabPanelChips" class="drawer-chips-wrap" hidden></div>
+        <div id="tabPanelFrecuentes" class="drawer-freq-list" hidden></div>
+      </div>
     </aside>
   </div>
 
