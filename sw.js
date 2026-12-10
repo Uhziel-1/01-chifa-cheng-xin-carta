@@ -1,9 +1,9 @@
-const CACHE_NAME = "ccx-carta-v8";
+const CACHE_NAME = "ccx-carta-v9";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=8",
-  "./app.js?v=8",
+  "./styles.css?v=9",
+  "./app.js?v=9",
   "./manifest.json",
   "./data/carta.enc.json",
   "./icons/icon-192.png",

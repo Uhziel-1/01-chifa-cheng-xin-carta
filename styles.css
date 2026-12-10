@@ -892,29 +892,72 @@ body {
   text-overflow: ellipsis;
 }
 
-/* Chips en el drawer */
+/* Chips agrupados en el bottom sheet */
 .drawer-chips-wrap {
   display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.chip-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chip-group-title {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+}
+
+.chip-group-grid {
+  display: flex;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: 6px;
 }
 
 .chip {
-  min-height: 34px;
-  padding: 6px 11px;
+  min-height: 32px;
+  padding: 5px 9px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--ink);
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chip-n {
+  font-size: 0.68rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  color: var(--ink-muted);
 }
 
 .chip.is-active {
   background: var(--accent);
   border-color: var(--accent);
   color: #ffffff;
+}
+
+.chip.is-active .chip-n {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.chip.is-zero {
+  opacity: 0.42;
 }
 
 /* Frecuentes en el drawer (con precios visibles de una vez) */

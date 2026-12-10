@@ -3,29 +3,95 @@ const STORAGE_STATS_KEY = "ccx_usage_stats_v1";
 const STORAGE_HISTORY_KEY = "ccx_search_history_v1";
 const ENCRYPTED_URL = "./data/carta.enc.json";
 
-const BASE_QUICK_CHIPS = [
-  { id: "pollo", label: "Pollo", terms: ["pollo", "polllo"] },
-  { id: "carne", label: "Carne", terms: ["carne"] },
-  { id: "chancho", label: "Chancho", terms: ["chancho"] },
-  { id: "langostino", label: "Langostino", terms: ["langostino", "langostinos"] },
-  { id: "marisco", label: "Mariscos", terms: ["marisco", "mariscos"] },
-  { id: "champinon", label: "Champiñón", terms: ["champinon", "champinones", "chanpinon"] },
-  { id: "molleja", label: "Molleja", terms: ["molleja"] },
-  { id: "salchicha", label: "Salchicha", terms: ["salchicha"] },
-  { id: "trozo", label: "Trozo", terms: ["trozo"] },
-  { id: "especial", label: "Especial", terms: ["especial"] },
-  { id: "tamarindo", label: "Tamarindo", terms: ["tamarindo"] },
-  { id: "ajo", label: "Al ajo", terms: ["ajo"] },
-  { id: "verdura", label: "Verdura", terms: ["verdura", "verduras"] },
-  { id: "wantan", label: "Wantan", terms: ["wantan", "wanatn"] },
-  { id: "tipakay", label: "Tipakay", terms: ["tipakay"] },
-  { id: "chijaukay", label: "Chijaukay", terms: ["chijaukay"] },
-  { id: "limonkay", label: "Limonkay", terms: ["limonkay"] },
-  { id: "5sabores", label: "5 Sabores", terms: ["cinco sabores", "5 sabores"] },
-  { id: "enrollado", label: "Enrollado", terms: ["enrollado", "enrrollado", "emrrollado"] },
-  { id: "taypa", label: "Taypa", terms: ["taypa"] },
-  { id: "fansi", label: "Fansi", terms: ["fansi"] }
+const CHIP_GROUPS = [
+  {
+    id: "tipo",
+    title: "Tipo / Base",
+    chips: [
+      { id: "chaufa", label: "Chaufa", terms: ["chaufa"] },
+      { id: "tallarin", label: "Tallarín", terms: ["tallarin"] },
+      { id: "aeropuerto", label: "Aeropuerto", terms: ["aeropuerto"] },
+      { id: "combinado", label: "Combinado", terms: ["combinado"] },
+      { id: "lomo", label: "Lomo", terms: ["lomo"] },
+      { id: "tortilla", label: "Tortilla", terms: ["tortilla"] },
+      { id: "sopa", label: "Sopa", terms: ["sopa"] },
+      { id: "plancha", label: "Plancha", terms: ["plancha"] },
+      { id: "porcion", label: "Porción", terms: ["porcion"] },
+      { id: "combo", label: "Combo", terms: ["combo"] },
+      { id: "mates", label: "Mates", terms: ["mates"] }
+    ]
+  },
+  {
+    id: "ingrediente",
+    title: "Ingrediente / Proteína",
+    chips: [
+      { id: "pollo", label: "Pollo", terms: ["pollo", "polllo"] },
+      { id: "carne", label: "Carne", terms: ["carne"] },
+      { id: "chancho", label: "Chancho", terms: ["chancho"] },
+      { id: "langostino", label: "Langostino", terms: ["langostino", "langostinos"] },
+      { id: "marisco", label: "Mariscos", terms: ["marisco", "mariscos"] },
+      { id: "champinon", label: "Champiñón", terms: ["champinon", "champinones", "chanpinon"] },
+      { id: "molleja", label: "Molleja", terms: ["molleja"] },
+      { id: "salchicha", label: "Salchicha", terms: ["salchicha"] },
+      { id: "trozo", label: "Trozo", terms: ["trozo"] },
+      { id: "alita", label: "Alita", terms: ["alita"] },
+      { id: "verdura", label: "Verdura", terms: ["verdura", "verduras"] },
+      { id: "brocoli", label: "Brócoli", terms: ["brocoli"] },
+      { id: "frejolito", label: "Frejolito", terms: ["frejolito"] },
+      { id: "durazno", label: "Durazno", terms: ["durazno"] }
+    ]
+  },
+  {
+    id: "estilo",
+    title: "Salsa / Estilo",
+    chips: [
+      { id: "especial", label: "Especial", terms: ["especial"] },
+      { id: "tamarindo", label: "Tamarindo", terms: ["tamarindo"] },
+      { id: "ajo", label: "Al ajo", terms: ["ajo"] },
+      { id: "wantan", label: "Wantan", terms: ["wantan", "wanatn"] },
+      { id: "kanlu", label: "Kanlu", terms: ["kanlu"] },
+      { id: "tipakay", label: "Tipakay", terms: ["tipakay"] },
+      { id: "chijaukay", label: "Chijaukay", terms: ["chijaukay"] },
+      { id: "limonkay", label: "Limonkay", terms: ["limonkay"] },
+      { id: "5sabores", label: "5 Sabores", terms: ["cinco sabores", "5 sabores"] },
+      { id: "enrollado", label: "Enrollado", terms: ["enrollado", "enrrollado", "emrrollado"] },
+      { id: "chicharron", label: "Chicharrón", terms: ["chicharron"] },
+      { id: "frito", label: "Frito", terms: ["frito", "frita", "fritas"] },
+      { id: "dulce", label: "Dulce", terms: ["dulce"] },
+      { id: "taypa", label: "Taypa", terms: ["taypa"] },
+      { id: "fansi", label: "Fansi", terms: ["fansi"] },
+      { id: "chino", label: "Chino", terms: ["chino"] },
+      { id: "kion", label: "Kion", terms: ["kion"] },
+      { id: "tausi", label: "Tausi", terms: ["tausi"] },
+      { id: "brasa", label: "Brasa", terms: ["brasa"] }
+    ]
+  },
+  {
+    id: "raros",
+    title: "Raros / Únicos",
+    chips: [
+      { id: "ostion", label: "Ostión", terms: ["ostion"] },
+      { id: "salvaje", label: "Salvaje", terms: ["salvaje"] },
+      { id: "mixto", label: "Mixto", terms: ["mixto", "mixta"] },
+      { id: "salado", label: "Salado", terms: ["salado"] },
+      { id: "samsi", label: "Samsi", terms: ["samsi"] },
+      { id: "shahefen", label: "Shahefen", terms: ["shahefen"] },
+      { id: "sinchaufa", label: "Sin chaufa", terms: ["sin chaufa"] },
+      { id: "fuchifu", label: "Fuchifu", terms: ["fuchifu"] },
+      { id: "codorniz", label: "Codorniz", terms: ["codorniz"] },
+      { id: "singrasa", label: "Sin grasa", terms: ["sin grasa"] },
+      { id: "chupikay", label: "Chupikay", terms: ["chupikay"] },
+      { id: "bisteck", label: "Bisteck", terms: ["bisteck"] },
+      { id: "salchipapa", label: "Salchipapa", terms: ["salchipapa"] },
+      { id: "dongfen", label: "Dong Fen", terms: ["dong fen"] },
+      { id: "muslo", label: "Muslo", terms: ["muslo"] },
+      { id: "piernita", label: "Piernita", terms: ["piernita"] },
+      { id: "fruta", label: "Fruta", terms: ["fruta"] }
+    ]
+  }
 ];
+
+const BASE_QUICK_CHIPS = CHIP_GROUPS.flatMap((g) => g.chips);
 
 const DRAWER_TITLES = {
   cartas: "Ir a Carta (A–T)",
@@ -266,12 +332,24 @@ function formatPrice(val) {
   return `S/ ${Number(val).toFixed(2)}`;
 }
 
-function getOrderedQuickChips() {
-  return [...BASE_QUICK_CHIPS].sort((a, b) => {
-    const activeDiff = (state.activeChips.has(b.id) ? 1 : 0) - (state.activeChips.has(a.id) ? 1 : 0);
-    if (activeDiff !== 0) return activeDiff;
-    return (state.stats.chips[b.id] || 0) - (state.stats.chips[a.id] || 0);
-  });
+function chipMatchesItem(item, chip) {
+  return chip.terms.some((term) => item.searchable.includes(term));
+}
+
+function getChipDisplayCount(chip) {
+  const isActive = state.activeChips.has(chip.id);
+  const scopeItems = state.selectedSection === "ALL"
+    ? state.flatItems
+    : state.flatItems.filter((it) => it.sectionId === state.selectedSection);
+
+  if (isActive) {
+    return scopeItems.filter((it) => chipMatchesItem(it, chip)).length;
+  }
+
+  const activeChipsList = BASE_QUICK_CHIPS.filter((c) => state.activeChips.has(c.id));
+  return scopeItems.filter(
+    (it) => chipMatchesItem(it, chip) && activeChipsList.every((ac) => chipMatchesItem(it, ac))
+  ).length;
 }
 
 function updateSideTabBadges() {
@@ -343,6 +421,7 @@ function renderActiveFiltersBar() {
         state.selectedSection = "ALL";
         renderActiveFiltersBar();
         renderCartasTab();
+        renderChipsTab();
         updateSideTabBadges();
         updateDrawerBottomTabs();
         renderResults();
@@ -385,7 +464,9 @@ function renderCartasTab() {
     closeDrawer();
     renderActiveFiltersBar();
     renderCartasTab();
+    renderChipsTab();
     updateSideTabBadges();
+    updateDrawerBottomTabs();
     renderResults();
   });
   el.tabPanelCartas.appendChild(allBtn);
@@ -404,7 +485,9 @@ function renderCartasTab() {
       closeDrawer();
       renderActiveFiltersBar();
       renderCartasTab();
+      renderChipsTab();
       updateSideTabBadges();
+      updateDrawerBottomTabs();
       renderResults();
       window.scrollTo({ top: 0, behavior: "instant" });
     });
@@ -413,29 +496,46 @@ function renderCartasTab() {
 }
 
 function renderChipsTab() {
-  const chips = getOrderedQuickChips();
   el.tabPanelChips.innerHTML = "";
-  for (const chip of chips) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "chip" + (state.activeChips.has(chip.id) ? " is-active" : "");
-    btn.textContent = chip.label;
-    btn.setAttribute("aria-pressed", state.activeChips.has(chip.id) ? "true" : "false");
-    btn.addEventListener("click", () => {
-      if (state.activeChips.has(chip.id)) {
-        state.activeChips.delete(chip.id);
-      } else {
-        state.activeChips.add(chip.id);
-        recordChipUse(chip.id);
-      }
-      renderChipsTab();
-      renderActiveFiltersBar();
-      updateSideTabBadges();
-      updateDrawerBottomTabs();
-      updateDrawerClearButton();
-      renderResults();
-    });
-    el.tabPanelChips.appendChild(btn);
+  for (const group of CHIP_GROUPS) {
+    const groupEl = document.createElement("div");
+    groupEl.className = "chip-group";
+
+    const titleEl = document.createElement("h3");
+    titleEl.className = "chip-group-title";
+    titleEl.textContent = group.title;
+    groupEl.appendChild(titleEl);
+
+    const gridEl = document.createElement("div");
+    gridEl.className = "chip-group-grid";
+
+    for (const chip of group.chips) {
+      const isActive = state.activeChips.has(chip.id);
+      const count = getChipDisplayCount(chip);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip" + (isActive ? " is-active" : "") + (!isActive && count === 0 ? " is-zero" : "");
+      btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+      btn.innerHTML = `<span>${chip.label}</span><span class="chip-n">${count}</span>`;
+      btn.addEventListener("click", () => {
+        if (state.activeChips.has(chip.id)) {
+          state.activeChips.delete(chip.id);
+        } else {
+          state.activeChips.add(chip.id);
+          recordChipUse(chip.id);
+        }
+        renderChipsTab();
+        renderActiveFiltersBar();
+        updateSideTabBadges();
+        updateDrawerBottomTabs();
+        updateDrawerClearButton();
+        renderResults();
+      });
+      gridEl.appendChild(btn);
+    }
+
+    groupEl.appendChild(gridEl);
+    el.tabPanelChips.appendChild(groupEl);
   }
 }
 
@@ -668,6 +768,7 @@ function renderHierarchyNotice(notice) {
     } else if (notice.action === "clear_section") {
       state.selectedSection = "ALL";
       renderCartasTab();
+      renderChipsTab();
     } else {
       state.selectedSection = "ALL";
       state.activeChips.clear();
