@@ -83,6 +83,7 @@ const el = {
   drawerTitle: document.getElementById("drawerTitle"),
   drawerClearBtn: document.getElementById("drawerClearBtn"),
   closeDrawerBtn: document.getElementById("closeDrawerBtn"),
+  drawerDoneBtn: document.getElementById("drawerDoneBtn"),
   tabPanelCartas: document.getElementById("tabPanelCartas"),
   tabPanelChips: document.getElementById("tabPanelChips"),
   tabPanelFrecuentes: document.getElementById("tabPanelFrecuentes")
@@ -428,6 +429,7 @@ function renderChipsTab() {
       renderChipsTab();
       renderActiveFiltersBar();
       updateSideTabBadges();
+      updateDrawerBottomTabs();
       updateDrawerClearButton();
       renderResults();
     });
@@ -496,6 +498,19 @@ function updateDrawerClearButton() {
   }
 }
 
+function updateDrawerBottomTabs() {
+  for (const btn of document.querySelectorAll(".drawer-tab-btn")) {
+    const tab = btn.dataset.tab;
+    btn.classList.toggle("is-active", state.activeDrawerTab === tab);
+    if (tab === "chips") {
+      const c = state.activeChips.size;
+      btn.textContent = c > 0 ? `Chips (${c})` : "Chips";
+    } else if (tab === "cartas") {
+      btn.textContent = state.selectedSection !== "ALL" ? `Cartas · ${state.selectedSection}` : "Cartas";
+    }
+  }
+}
+
 function openDrawerTab(tab) {
   state.activeDrawerTab = tab;
   el.drawerTitle.textContent = DRAWER_TITLES[tab];
@@ -503,10 +518,7 @@ function openDrawerTab(tab) {
   el.tabPanelChips.hidden = tab !== "chips";
   el.tabPanelFrecuentes.hidden = tab !== "frecuentes";
 
-  for (const railBtn of document.querySelectorAll(".rail-tab")) {
-    railBtn.classList.toggle("is-active", railBtn.dataset.tab === tab);
-  }
-
+  updateDrawerBottomTabs();
   updateDrawerClearButton();
   el.drawerBackdrop.hidden = false;
   el.sideDrawer.hidden = false;
@@ -936,9 +948,9 @@ function bindEvents() {
     btn.addEventListener("click", () => openDrawerTab(btn.dataset.tab));
   }
 
-  for (const railBtn of document.querySelectorAll(".rail-tab")) {
-    railBtn.addEventListener("click", () => {
-      const targetTab = railBtn.dataset.tab;
+  for (const tabBtn of document.querySelectorAll(".drawer-tab-btn")) {
+    tabBtn.addEventListener("click", () => {
+      const targetTab = tabBtn.dataset.tab;
       if (state.activeDrawerTab === targetTab) {
         closeDrawer();
       } else {
@@ -957,11 +969,13 @@ function bindEvents() {
     }
     renderActiveFiltersBar();
     updateSideTabBadges();
+    updateDrawerBottomTabs();
     updateDrawerClearButton();
     renderResults();
   });
 
   el.closeDrawerBtn.addEventListener("click", closeDrawer);
+  el.drawerDoneBtn.addEventListener("click", closeDrawer);
   el.drawerBackdrop.addEventListener("click", closeDrawer);
 
   el.resetFiltersBtn.addEventListener("click", resetAllFilters);

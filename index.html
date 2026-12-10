@@ -129,16 +129,9 @@
     <!-- BOTÓN FLOTANTE PARA LIMPIAR RÁPIDO -->
     <button id="fabReset" type="button" class="fab-reset" hidden>Limpiar</button>
 
-    <!-- PANEL LATERAL DERECHO UNIFICADO + PESTAÑAS EN EL BORDE IZQUIERDO -->
+    <!-- PANEL LATERAL DERECHO UNIFICADO CON BARRA INFERIOR PARA EL PULGAR -->
     <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
     <aside id="sideDrawer" class="side-drawer" aria-label="Panel rápido" hidden>
-      <!-- Pestañas acopladas en el espacio izquierdo del cajón -->
-      <div class="drawer-rail" role="tablist" aria-label="Cambiar panel">
-        <button type="button" class="rail-tab" data-tab="cartas" role="tab">CARTAS</button>
-        <button type="button" class="rail-tab" data-tab="chips" role="tab">CHIPS</button>
-        <button type="button" class="rail-tab" data-tab="frecuentes" role="tab">FREC.</button>
-      </div>
-
       <div class="drawer-head">
         <h2 id="drawerTitle">Ir a Carta</h2>
         <div class="drawer-head-actions">
@@ -152,6 +145,13 @@
         <div id="tabPanelChips" class="drawer-chips-wrap" hidden></div>
         <div id="tabPanelFrecuentes" class="drawer-freq-list" hidden></div>
       </div>
+
+      <nav class="drawer-bottom-bar" role="tablist" aria-label="Cambiar panel">
+        <button type="button" class="drawer-tab-btn" data-tab="cartas" role="tab">Cartas</button>
+        <button type="button" class="drawer-tab-btn" data-tab="chips" role="tab">Chips</button>
+        <button type="button" class="drawer-tab-btn" data-tab="frecuentes" role="tab">Frec.</button>
+        <button id="drawerDoneBtn" type="button" class="drawer-done-btn">Listo</button>
+      </nav>
     </aside>
   </div>
 
